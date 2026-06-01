@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>안티팬 — Only Antifans</title>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root { --red: #e63329; --red-dark: #b52820; }
+    body { font-family: 'Noto Sans KR', sans-serif; background: #0a0a0a; color: #f5f2ee; height: 100vh; display: flex; flex-direction: column; }
+    .topbar { background: #111; border-bottom: 1px solid rgba(255,255,255,0.07); padding: 0 1.5rem; display: flex; align-items: center; justify-content: space-between; height: 52px; flex-shrink: 0; }
+    .logo { font-family: 'Bebas Neue', sans-serif; font-size: 18px; letter-spacing: 0.05em; color: #f5f2ee; text-decoration: none; }
+    .logo span { color: var(--red); }
+    .topbar-user { display: flex; align-items: center; gap: 8px; font-size: 13px; color: rgba(255,255,255,0.4); }
+    .avatar { width: 28px; height: 28px; border-radius: 50%; background: rgba(55,138,221,0.2); display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 500; color: #378ADD; }
+    .layout { display: grid; grid-template-columns: 180px 1fr; flex: 1; overflow: hidden; }
+    .sidebar { background: #111; border-right: 1px solid rgba(255,255,255,0.07); padding: 1rem 0; }
+    .nav-item { display: flex; align-items: center; gap: 10px; padding: 10px 1.25rem; font-size: 13px; color: rgba(255,255,255,0.4); cursor: pointer; transition: background 0.15s; }
+    .nav-item:hover { background: rgba(255,255,255,0.05); color: #f5f2ee; }
+    .nav-item.active { color: #f5f2ee; background: rgba(255,255,255,0.07); font-weight: 500; }
+    .nav-item i { font-size: 16px; }
+    .main { padding: 1.5rem; overflow-y: auto; }
+    .page { display: none; }
+    .page.active { display: block; }
+    .page-title { font-size: 18px; font-weight: 500; color: #f5f2ee; margin-bottom: 1.25rem; }
+    .search-bar { margin-bottom: 1.25rem; }
+    .search-bar input { width: 100%; font-size: 13px; background: #1a1a1a; border: 1px solid rgba(255,255,255,0.1); color: #f5f2ee; padding: 9px 12px; border-radius: 6px; font-family: 'Noto Sans KR', sans-serif; outline: none; }
+    .search-bar input::placeholder { color: rgba(255,255,255,0.2); }
+    .creator-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; }
+    .creator-card { background: #141414; border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; padding: 1.25rem; cursor: pointer; transition: border-color 0.15s; }
+    .creator-card:hover { border-color: var(--red); }
+    .creator-av { width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 500; margin-bottom: 10px; }
+    .av-red { background: rgba(230,51,41,0.15); color: var(--red); }
+    .av-blue { background: rgba(55,138,221,0.15); color: #378ADD; }
+    .av-green { background: rgba(99,153,34,0.15); color: #97C459; }
+    .av-amber { background: rgba(186,117,23,0.15); color: #EF9F27; }
+    .creator-name { font-size: 14px; font-weight: 500; color: #f5f2ee; margin-bottom: 2px; }
+    .creator-handle { font-size: 12px; color: rgba(255,255,255,0.3); margin-bottom: 8px; }
+    .creator-stats { display: flex; gap: 10px; }
+    .creator-stat { font-size: 11px; color: rgba(255,255,255,0.25); }
+    .creator-stat b { color: rgba(255,255,255,0.5); font-weight: 500; }
+    .btn-back { background: transparent; border: 1px solid rgba(255,255,255,0.12); color: rgba(255,255,255,0.4); padding: 6px 12px; border-radius: 6px; font-size: 12px; cursor: pointer; font-family: 'Noto Sans KR', sans-serif; margin-bottom: 1rem; display: inline-flex; align-items: center; gap: 4px; }
+    .profile-box { background: #141414; border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; padding: 1.5rem; margin-bottom: 10px; }
+    .profile-top { display: flex; align-items: center; gap: 1rem; margin-bottom: 1rem; }
+    .profile-av { width: 52px; height: 52px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 500; flex-shrink: 0; }
+    .profile-name { font-size: 16px; font-weight: 500; color: #f5f2ee; }
+    .profile-handle { font-size: 13px; color: rgba(255,255,255,0.3); margin-top: 2px; }
+    .profile-bio { font-size: 13px; color: rgba(255,255,255,0.4); margin-bottom: 1.25rem; line-height: 1.6; }
+    .section-label { font-size: 11px; letter-spacing: 0.12em; color: rgba(255,255,255,0.25); text-transform: uppercase; margin-bottom: 10px; }
+    .tier-buttons { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .tier-btn { border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; padding: 10px; cursor: pointer; background: #1a1a1a; text-align: left; transition: border-color 0.15s; }
+    .tier-btn:hover { border-color: rgba(255,255,255,0.25); }
+    .tier-btn.selected { border-color: var(--red); background: rgba(230,51,41,0.08); }
+    .tier-btn-name { font-size: 13px; font-weight: 500; color: #f5f2ee; margin-bottom: 2px; }
+    .tier-btn-price { font-size: 12px; color: rgba(255,255,255,0.35); }
+    .write-box { background: #141414; border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; padding: 1.25rem; margin-bottom: 10px; }
+    textarea { width: 100%; font-size: 13px; height: 80px; resize: none; border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; padding: 10px; font-family: 'Noto Sans KR', sans-serif; color: #f5f2ee; background: #1a1a1a; outline: none; margin-bottom: 10px; display: block; }
+    textarea::placeholder { color: rgba(255,255,255,0.2); }
+    .pay-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .pay-amount { font-size: 18px; font-weight: 500; color: #f5f2ee; }
+    .pay-amount span { font-size: 12px; color: rgba(255,255,255,0.35); font-weight: 400; }
+    .btn-pay { background: var(--red); color: white; border: none; padding: 10px 20px; border-radius: 7px; font-size: 13px; font-weight: 500; cursor: pointer; font-family: 'Noto Sans KR', sans-serif; white-space: nowrap; }
+    .btn-pay:hover { background: var(--red-dark); }
+    .btn-pay:disabled { background: rgba(230,51,41,0.4); cursor: not-allowed; }
+    .card { background: #141414; border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; padding: 1rem 1.25rem; margin-bottom: 10px; }
+    .card-title { font-size: 12px; color: rgba(255,255,255,0.25); letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 1rem; }
+    .comment-item { padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,0.06); }
+    .comment-item:last-child { border-bottom: none; }
+    .comment-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 5px; }
+    .comment-meta { display: flex; align-items: center; gap: 8px; }
+    .tier-badge { font-size: 10px; padding: 2px 7px; border-radius: 999px; font-weight: 500; white-space: nowrap; }
+    .tier-basic { background: rgba(255,255,255,0.07); color: rgba(255,255,255,0.4); }
+    .tier-nofilter { background: rgba(186,117,23,0.15); color: #EF9F27; }
+    .tier-video { background: rgba(230,51,41,0.15); color: var(--red); }
+    .comment-time { font-size: 11px; color: rgba(255,255,255,0.2); white-space: nowrap; }
+    .comment-text { font-size: 13px; color: rgba(255,255,255,0.7); line-height: 1.6; }
+    .comment-target { font-size: 11px; color: rgba(255,255,255,0.25); margin-top: 4px; }
+    .status-badge { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; padding: 2px 8px; border-radius: 999px; margin-top: 5px; margin-right: 4px; }
+    .status-read { background: rgba(93,202,165,0.12); color: #5DCAA5; }
+    .status-replied { background: rgba(230,51,41,0.12); color: var(--red); }
+    .creator-reply { font-size: 12px; color: rgba(255,255,255,0.5); margin-top: 8px; padding: 8px 10px; background: rgba(230,51,41,0.06); border-left: 2px solid var(--red); border-radius: 0 6px 6px 0; line-height: 1.6; }
+    .creator-reply b { color: var(--red); font-size: 11px; display: block; margin-bottom: 3px; }
+    .amount-paid { font-size: 12px; font-weight: 500; color: var(--red); white-space: nowrap; }
+    .empty { text-align: center; padding: 2rem; font-size: 13px; color: rgba(255,255,255,0.25); }
+    .msg { font-size: 13px; color: #5DCAA5; margin-top: 8px; }
+    .msg.error { color: var(--red); }
+    @media (max-width: 768px) {
+      .layout { grid-template-columns: 1fr; }
+      .sidebar { display: flex; flex-direction: row; border-right: none; border-bottom: 1px solid rgba(255,255,255,0.07); padding: 0; }
+      .nav-item { flex: 1; justify-content: center; padding: 12px 8px; font-size: 12px; border-right: 1px solid rgba(255,255,255,0.07); }
+      .nav-item:last-child { border-right: none; }
+      .nav-item i { display: none; }
+      .main { padding: 1rem; }
+      .tier-buttons { grid-template-columns: repeat(3, 1fr); gap: 6px; }
+      .tier-btn { padding: 8px 6px; }
+      .tier-btn-name { font-size: 12px; }
+      .tier-btn-price { font-size: 11px; }
+      .creator-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <a href="index.html" class="logo">ONLY<span>ANTI</span>FANS</a>
+    <div class="topbar-user">
+      <div class="avatar" id="user-av">익</div>
+      <span id="user-nick">로딩중...</span>
+    </div>
+  </div>
+  <div class="layout">
+    <div class="sidebar">
+      <div class="nav-item active" onclick="showPage('search',this)"><i class="ti ti-search"></i> 크리에이터 찾기</div>
+      <div class="nav-item" onclick="showPage('mycomments',this)"><i class="ti ti-message"></i> 내 댓글</div>
+    </div>
+    <div class="main">
+      <div id="page-search" class="page active">
+        <div class="page-title">크리에이터 찾기</div>
+        <div class="search-bar"><input type="text" placeholder="크리에이터 이름 검색..."></div>
+        <div class="creator-grid">
+          <div class="creator-card" onclick="showProfile('creator_taehoo','김태호','@taehoo_creator','av-red','김')"><div class="creator-av av-red">김</div><div class="creator-name">김태호</div><div class="creator-handle">@taehoo_creator</div><div class="creator-stats"><div class="creator-stat"><b>47</b> 댓글</div><div class="creator-stat"><b>284k</b> 구독</div></div></div>
+          <div class="creator-card" onclick="showProfile('creator_sujin','이수진','@sujin_v','av-blue','이')"><div class="creator-av av-blue">이</div><div class="creator-name">이수진</div><div class="creator-handle">@sujin_v</div><div class="creator-stats"><div class="creator-stat"><b>112</b> 댓글</div><div class="creator-stat"><b>1.2M</b> 구독</div></div></div>
+          <div class="creator-card" onclick="showProfile('creator_minjun','박민준','@minjun_real','av-green','박')"><div class="creator-av av-green">박</div><div class="creator-name">박민준</div><div class="creator-handle">@minjun_real</div><div class="creator-stats"><div class="creator-stat"><b>23</b> 댓글</div><div class="creator-stat"><b>89k</b> 구독</div></div></div>
+          <div class="creator-card" onclick="showProfile('creator_yuna','최유나','@yuna_log','av-amber','최')"><div class="creator-av av-amber">최</div><div class="creator-name">최유나</div><div class="creator-handle">@yuna_log</div><div class="creator-stats"><div class="creator-stat"><b>88</b> 댓글</div><div class="creator-stat"><b>520k</b> 구독</div></div></div>
+        </div>
+      </div>
+
+      <div id="page-profile" class="page">
+        <button class="btn-back" onclick="showPage('search',document.querySelector('.nav-item'))"><i class="ti ti-arrow-left" style="font-size:12px"></i> 목록으로</button>
+        <div class="profile-box">
+          <div class="profile-top">
+            <div class="profile-av av-red" id="prof-av">김</div>
+            <div><div class="profile-name" id="prof-name">김태호</div><div class="profile-handle" id="prof-handle">@taehoo_creator</div></div>
+          </div>
+          <div class="profile-bio">유튜브 크리에이터. 안티팬 환영합니다. 욕 들을 준비 됐어요.</div>
+          <div class="section-label">등급 선택</div>
+          <div class="tier-buttons">
+            <div class="tier-btn selected" onclick="selectTier(this,1000,'일반')"><div class="tier-btn-name">일반</div><div class="tier-btn-price">₩1,000</div></div>
+            <div class="tier-btn" onclick="selectTier(this,9900,'노필터')"><div class="tier-btn-name">노필터</div><div class="tier-btn-price">₩9,900</div></div>
+            <div class="tier-btn" onclick="selectTier(this,49000,'비디오')"><div class="tier-btn-name">비디오</div><div class="tier-btn-price">₩49,000</div></div>
+          </div>
+        </div>
+        <div class="write-box">
+          <div class="section-label" style="margin-bottom:8px;">댓글 작성</div>
+          <textarea id="comment-input" placeholder="하고 싶은 말을 남겨보세요. 익명으로 전달됩니다."></textarea>
+          <div class="pay-row">
+            <div class="pay-amount" id="pay-amount">₩1,000 <span>/ 일반 등급</span></div>
+            <button class="btn-pay" id="btn-submit" onclick="submitComment()">결제하고 전달하기</button>
+          </div>
+          <div class="msg" id="submit-msg"></div>
+        </div>
+        <div class="card">
+          <div class="card-title" id="public-comments-title">다른 안티팬들의 댓글</div>
+          <div id="public-comments-list"><div class="empty">댓글을 불러오는 중...</div></div>
+        </div>
+      </div>
+
+      <div id="page-mycomments" class="page">
+        <div class="page-title">내가 쓴 댓글</div>
+        <div class="card">
+          <div id="my-comments-list"><div class="empty">댓글을 불러오는 중...</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SUPABASE_URL = 'https://tufkylhhwhihnhckbunu.supabase.co';
+    const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InR1Zmt5bGhod2hpaG5oY2tidW51Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzk1OTgyMDgsImV4cCI6MjA5NTE3NDIwOH0.VVWpg-5qeQ-co6WIBBw6lUFG6XlkG2Wm4jLLbqQ_zwY';
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    let currentUser = null;
+    let selectedAmount = 1000;
+    let selectedTierName = '일반';
+    let currentCreatorId = '';
+
+    // 로그인 체크
+    sb.auth.getSession().then(({ data }) => {
+      if (!data.session) { window.location.href = 'login.html'; return; }
+      currentUser = data.session.user;
+      const nick = currentUser.user_metadata?.nickname || '익명';
+      document.getElementById('user-av').textContent = nick[0];
+      document.getElementById('user-nick').textContent = nick;
+    });
+
+    function showPage(name, el) {
+      document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+      document.getElementById('page-' + name).classList.add('active');
+      if (el) el.classList.add('active');
+      if (name === 'mycomments') loadMyComments();
+    }
+
+    function showProfile(creatorId, name, handle, avClass, initial) {
+      currentCreatorId = creatorId;
+      document.getElementById('prof-name').textContent = name;
+      document.getElementById('prof-handle').textContent = handle;
+      const av = document.getElementById('prof-av');
+      av.className = 'profile-av ' + avClass;
+      av.textContent = initial;
+      document.getElementById('comment-input').value = '';
+      document.getElementById('submit-msg').textContent = '';
+      showPage('profile', null);
+      document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+      loadPublicComments(creatorId);
+    }
+
+    function selectTier(el, amount, label) {
+      document.querySelectorAll('.tier-btn').forEach(b => b.classList.remove('selected'));
+      el.classList.add('selected');
+      selectedAmount = amount;
+      selectedTierName = label;
+      document.getElementById('pay-amount').innerHTML = '₩' + amount.toLocaleString() + ' <span>/ ' + label + ' 등급</span>';
+    }
+
+    async function submitComment() {
+      const content = document.getElementById('comment-input').value.trim();
+      if (!content) return;
+      const btn = document.getElementById('btn-submit');
+      const msg = document.getElementById('submit-msg');
+      btn.disabled = true;
+      btn.textContent = '전송 중...';
+      const { error } = await sb.from('comments').insert({
+        creator_id: currentCreatorId,
+        user_id: currentUser.id,
+        content,
+        tier: selectedTierName,
+        amount: selectedAmount,
+        is_read: false,
+        reply: null
+      });
+      if (error) {
+        msg.className = 'msg error';
+        msg.textContent = '오류가 발생했습니다. 다시 시도해주세요.';
+        btn.disabled = false;
+        btn.textContent = '결제하고 전달하기';
+      } else {
+        msg.className = 'msg';
+        msg.textContent = '✓ 댓글이 전달됐어요!';
+        document.getElementById('comment-input').value = '';
+        btn.textContent = '결제하고 전달하기';
+        btn.disabled = false;
+        loadPublicComments(currentCreatorId);
+      }
+    }
+
+    async function loadPublicComments(creatorId) {
+      const list = document.getElementById('public-comments-list');
+      list.innerHTML = '<div class="empty">불러오는 중...</div>';
+      const { data, error } = await sb.from('comments')
+        .select('*')
+        .eq('creator_id', creatorId)
+        .order('created_at', { ascending: false });
+      if (error || !data || data.length === 0) {
+        list.innerHTML = '<div class="empty">아직 댓글이 없어요. 첫 번째로 남겨보세요!</div>';
+        document.getElementById('public-comments-title').textContent = '다른 안티팬들의 댓글';
+        return;
+      }
+      document.getElementById('public-comments-title').textContent = '다른 안티팬들의 댓글 (' + data.length + ')';
+      list.innerHTML = data.map(c => `
+        <div class="comment-item">
+          <div class="comment-header">
+            <div class="comment-meta"><span class="tier-badge tier-${c.tier === '일반' ? 'basic' : c.tier === '노필터' ? 'nofilter' : 'video'}">${c.tier}</span></div>
+            <span class="comment-time">${timeAgo(c.created_at)}</span>
+          </div>
+          <div class="comment-text">${c.content}</div>
+          ${c.is_read ? '<span class="status-badge status-read">✓ 읽음</span>' : ''}
+          ${c.reply ? '<span class="status-badge status-replied">↩ 답글 있음</span><div class="creator-reply"><b>크리에이터 답글</b>' + c.reply + '</div>' : ''}
+        </div>
+      `).join('');
+    }
+
+    async function loadMyComments() {
+      if (!currentUser) return;
+      const list = document.getElementById('my-comments-list');
+      list.innerHTML = '<div class="empty">불러오는 중...</div>';
+      const { data, error } = await sb.from('comments')
+        .select('*')
+        .eq('user_id', currentUser.id)
+        .order('created_at', { ascending: false });
+      if (error || !data || data.length === 0) {
+        list.innerHTML = '<div class="empty">아직 쓴 댓글이 없어요.</div>';
+        return;
+      }
+      list.innerHTML = data.map(c => `
+        <div class="comment-item">
+          <div class="comment-header">
+            <div class="comment-meta"><span class="tier-badge tier-${c.tier === '일반' ? 'basic' : c.tier === '노필터' ? 'nofilter' : 'video'}">${c.tier}</span><span class="amount-paid">₩${c.amount.toLocaleString()}</span></div>
+            <span class="comment-time">${timeAgo(c.created_at)}</span>
+          </div>
+          <div class="comment-text">${c.content}</div>
+          <div class="comment-target">→ ${c.creator_id}</div>
+          ${c.is_read ? '<span class="status-badge status-read">✓ 읽음</span>' : ''}
+          ${c.reply ? '<span class="status-badge status-replied">↩ 답글 있음</span><div class="creator-reply"><b>크리에이터 답글</b>' + c.reply + '</div>' : ''}
+        </div>
+      `).join('');
+    }
+
+    function timeAgo(dateStr) {
+      const diff = Math.floor((Date.now() - new Date(dateStr)) / 1000);
+      if (diff < 60) return '방금 전';
+      if (diff < 3600) return Math.floor(diff/60) + '분 전';
+      if (diff < 86400) return Math.floor(diff/3600) + '시간 전';
+      return Math.floor(diff/86400) + '일 전';
+    }
+  </script>
+</body>
+</html>
